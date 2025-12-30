@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="th" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบยืมหนังสือ - Dark Luxury Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      font-family: 'Kanit', sans-serif; 
+      box-sizing: border-box; 
+      background: #0f172a; 
+      color: #e2e8f0;
+    }
+    
+    .hero-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+
+    .dark-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .dark-card:hover {
+      border-color: #818cf8;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+      transform: translateY(-5px);
+    }
+
+    .nav-tab { 
+      transition: all 0.3s ease; 
+      position: relative;
+    }
+    
+    .nav-tab.active {
+      color: #818cf8;
+    }
+
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #818cf8;
+      box-shadow: 0 0 10px #818cf8;
+    }
+
+    .logo-container {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 4px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="h-full">
+  <div id="app" class="w-full h-full overflow-auto"></div>
+
+  <script>
+    // URL ของรูปภาพโลโก้ที่อัปโหลด
+    const logoUrl = '37881cff-0366-470e-a980-733718838a97.jpg';
+
+    const bookCatalog = [
+      { id: 1, title: 'แฮร์รี่ พอตเตอร์กับศิลาอาถรรพ์', author: 'J.K. Rowling', category: 'นิยาย', isbn: '978-6167459387', copies: 5, emoji: '🪄' },
+      { id: 2, title: 'คิดแบบ Growth Mindset', author: 'Carol S. Dweck', category: 'การศึกษา', isbn: '978-6162876543', copies: 3, emoji: '🧠' },
+      { id: 3, title: 'Python สำหรับผู้เริ่มต้น', author: 'สมชาย ใจดี', category: 'เทคโนโลยี', isbn: '978-6165234567', copies: 4, emoji: '🐍' },
+      { id: 4, title: 'Atomic Habits', author: 'James Clear', category: 'การศึกษา', isbn: '978-6162345678', copies: 5, emoji: '⚛️' },
+      { id: 5, title: 'โดราเอมอน เล่ม 1', author: 'Fujiko F. Fujio', category: 'การ์ตูน', isbn: '978-6166789012', copies: 8, emoji: '🐱' }
+    ];
+
+    let currentUser = localStorage.getItem('library_user') || null;
+    let currentView = 'library';
+    let cart = [];
+    let borrowHistory = JSON.parse(localStorage.getItem('borrow_history')) || [];
+
+    function init() {
+      if (!currentUser) renderLogin();
+      else renderApp();
+    }
+
+    function renderLogin() {
+      document.getElementById('app').innerHTML = `
+        <div class="min-h-full flex items-center justify-center p-6 bg-[#020617]">
+          <div class="bg-[#1e293b] w-full max-w-md p-10 rounded-3xl shadow-2xl border border-[#334155] fade-in text-center">
+            <div class="flex justify-center mb-6">
+               <div class="w-24 h-24 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(99,102,241,0.3)] border border-[#334155]">
+                  <img src="${logoUrl}" alt="Library Logo" class="w-full h-full object-cover">
+               </div>
+            </div>
+            <h1 class="text-3xl font-bold mb-2 text-white">ยินดีต้อนรับ</h1>
+            <p class="text-slate-400 mb-8">เข้าสู่ระบบจัดการห้องสมุดดิจิทัล</p>
+            <form id="loginForm" class="space-y-4 text-left">
+              <div class="space-y-1">
+                <label class="text-sm font-medium text-slate-300 ml-1">ชื่อผู้ใช้</label>
+                <input type="text" id="username" placeholder="Username" required class="w-full px-4 py-3 rounded-xl bg-[#0f172a] border border-[#334155] text-white focus:ring-2 focus:ring-indigo-500 outline-none transition">
+              </div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium text-slate-300 ml-1">รหัสผ่าน</label>
+                <input type="password" id="password" placeholder="••••••••" required class="w-full px-4 py-3 rounded-xl bg-[#0f172a] border border-[#334155] text-white focus:ring-2 focus:ring-indigo-500 outline-none transition">
+              </div>
+              <button type="submit" class="w-full hero-gradient text-white py-4 rounded-xl font-bold hover:brightness-110 transition transform active:scale-95 shadow-lg mt-4">ลงชื่อเข้าใช้</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.getElementById('loginForm').onsubmit = (e) => {
+        e.preventDefault();
+        currentUser = document.getElementById('username').value;
+        localStorage.setItem('library_user', currentUser);
+        renderApp();
+      };
+    }
+
+    function renderApp() {
+      document.getElementById('app').innerHTML = `
+        <div class="min-h-full bg-[#0f172a] pb-12">
+          <nav class="bg-[#1e293b]/80 backdrop-blur-md sticky top-0 z-50 border-b border-[#334155]">
+            <div class="max-w-6xl mx-auto px-4 h-20 flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl overflow-hidden border border-[#334155] shadow-md bg-slate-800">
+                  <img src="${logoUrl}" alt="Logo" class="w-full h-full object-cover">
+                </div>
+                <span class="text-xl font-bold text-white tracking-tight">DARK <span class="text-indigo-400">LIB</span></span>
+              </div>
+              
+              <div class="flex items-center gap-4">
+                <button onclick="showCart()" class="group relative bg-[#0f172a] p-2.5 rounded-xl border border-[#334155] transition hover:border-indigo-500">
+                  <svg class="w-6 h-6 text-slate-400 group-hover:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                  <span class="absolute -top-1 -right-1 bg-indigo-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#1e293b]">${cart.length}</span>
+                </button>
+                <div class="flex items-center gap-3 pl-4 border-l border-[#334155]">
+                  <div class="text-right hidden sm:block">
+                    <p class="text-sm font-bold text-white leading-none">${currentUser}</p>
+                    <p class="text-[10px] text-indigo-400 font-medium uppercase tracking-tighter">Member Access</p>
+                  </div>
+                  <button onclick="logout()" class="text-slate-500 hover:text-rose-500 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </nav>
+
+          <main class="max-w-6xl mx-auto px-4 pt-8">
+            <header class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h2 class="text-4xl font-bold text-white mb-2">
+                  ${currentView === 'library' ? 'คลังหนังสือ' : 'รายการของฉัน'}
+                </h2>
+                <p class="text-slate-400">จัดการข้อมูลการยืมคืนหนังสือแบบเรียลไทม์</p>
+              </div>
+            </header>
+
+            <div class="flex gap-10 mb-8 border-b border-[#334155]">
+              <button onclick="switchView('library')" class="nav-tab pb-4 text-sm font-bold ${currentView === 'library' ? 'active' : 'text-slate-500 hover:text-slate-300'}">BOOKS GALLERY</button>
+              <button onclick="switchView('history')" class="nav-tab pb-4 text-sm font-bold ${currentView === 'history' ? 'active' : 'text-slate-500 hover:text-slate-300'}">MY RECORDS</button>
+            </div>
+
+            <div id="content" class="fade-in"></div>
+          </main>
+        </div>
+      `;
+      renderContent();
+    }
+
+    function switchView(view) {
+      currentView = view;
+      renderApp();
+    }
+
+    function renderContent() {
+      const container = document.getElementById('content');
+      if (currentView === 'library') renderLibrary(container);
+      else renderHistory(container);
+    }
+
+    function renderLibrary(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          ${bookCatalog.map(book => `
+            <div class="dark-card p-6 rounded-[2.5rem] flex flex-col">
+              <div class="bg-[#0f172a] rounded-[2rem] py-14 flex justify-center text-7xl relative overflow-hidden mb-6">
+                <div class="absolute inset-0 opacity-5 flex items-center justify-center rotate-12 scale-150">${book.emoji}</div>
+                <span class="relative z-10 filter drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">${book.emoji}</span>
+              </div>
+              <div class="flex-grow">
+                <div class="flex justify-between items-center mb-3">
+                   <span class="text-[10px] font-black uppercase tracking-widest text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">${book.category}</span>
+                   <span class="text-xs font-bold ${book.copies > 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                     ● ${book.copies > 0 ? 'AVAILABLE (' + book.copies + ')' : 'OUT OF STOCK'}
+                   </span>
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-1 leading-tight">${book.title}</h3>
+                <p class="text-slate-500 text-sm mb-8 font-medium italic">by ${book.author}</p>
+                <button onclick="addToCart(${book.id})" 
+                  class="w-full ${book.copies > 0 ? 'hero-gradient text-white shadow-[0_10px_20px_rgba(99,102,241,0.2)]' : 'bg-[#334155] text-slate-500 cursor-not-allowed'} py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition transform active:scale-95">
+                  ยืมเล่มนี้
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderHistory(container) {
+      if (borrowHistory.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#1e293b] rounded-[2.5rem] py-28 text-center border-2 border-dashed border-[#334155]">
+             <div class="text-7xl mb-6 opacity-20">📂</div>
+             <p class="text-slate-500 font-bold text-xl uppercase tracking-widest">No Active Records</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = `
+        <div class="bg-[#1e293b] rounded-[2.5rem] border border-[#334155] overflow-hidden shadow-2xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="bg-[#0f172a]/50">
+                  <th class="p-8 text-xs font-black text-slate-500 uppercase tracking-widest">Book Title</th>
+                  <th class="p-8 text-xs font-black text-slate-500 uppercase tracking-widest">Date</th>
+                  <th class="p-8 text-xs font-black text-slate-500 uppercase tracking-widest text-center">Status</th>
+                  <th class="p-8 text-xs font-black text-slate-500 uppercase tracking-widest text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#334155]">
+                ${borrowHistory.map((item, index) => `
+                  <tr class="group hover:bg-[#0f172a]/30 transition">
+                    <td class="p-8">
+                      <p class="font-bold text-white">${item.title}</p>
+                    </td>
+                    <td class="p-8 text-sm text-slate-400">${item.date}</td>
+                    <td class="p-8 text-center">
+                      <span class="px-4 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase ${item.returned ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+                        ${item.returned ? 'RETURNED' : 'IN HAND'}
+                      </span>
+                    </td>
+                    <td class="p-8 text-right">
+                      ${!item.returned ? `
+                        <button onclick="returnBook(${index})" class="bg-[#0f172a] hover:bg-indigo-600 text-indigo-400 hover:text-white px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition border border-indigo-500/30">คืนหนังสือ</button>
+                      ` : '<span class="text-slate-600 text-[10px] font-black tracking-widest uppercase">Finished</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addToCart(id) {
+      const book = bookCatalog.find(b => b.id === id);
+      if (book && book.copies > 0) {
+        cart.push({...book});
+        book.copies--;
+        renderApp();
+      }
+    }
+
+    function showCart() {
+      if (cart.length === 0) return;
+      if (confirm(`คุณต้องการยืมหนังสือ ${cart.length} รายการใช่หรือไม่?`)) {
+        const today = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+        cart.forEach(book => {
+          borrowHistory.unshift({ title: book.title, date: today, returned: false });
+        });
+        cart = [];
+        localStorage.setItem('borrow_history', JSON.stringify(borrowHistory));
+        switchView('history');
+      }
+    }
+
+    function returnBook(index) {
+      const bookTitle = borrowHistory[index].title;
+      borrowHistory[index].returned = true;
+      const originalBook = bookCatalog.find(b => b.title === bookTitle);
+      if (originalBook) originalBook.copies++;
+      localStorage.setItem('borrow_history', JSON.stringify(borrowHistory));
+      renderApp();
+    }
+
+    function logout() {
+      localStorage.removeItem('library_user');
+      location.reload();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
